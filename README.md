@@ -7,3 +7,5 @@ This was made by Deepseek
 2. Paste the code in the console
 
 3. Press enter...
+
+(You may need to enter the code in the console multiple times.)
