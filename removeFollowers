@@ -1,0 +1,115 @@
+// Updated X.com Remove Followers Script
+(function() {
+    'use strict';
+    
+    // Configuration
+    const SHORT_DELAY = 2000; // 2 seconds between actions
+    const LONG_DELAY = 5000;   // 5 seconds between batches
+    
+    // Helper function to wait
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+    
+    // Find the three-dot menu button on a follower card
+    const findMenuButtons = () => {
+        // Look for the "More" button (three dots) on each follower
+        const menuButtons = document.querySelectorAll(
+            '[aria-label="More"], button[aria-haspopup="menu"], div[role="button"][aria-label*="More"]'
+        );
+        return menuButtons;
+    };
+    
+    // Find the remove/block option from the dropdown menu
+    const findRemoveOption = () => {
+        // Look for remove/block options in the popup menu
+        const removeOption = Array.from(document.querySelectorAll('div[role="menuitem"]')).find(el => 
+            el.textContent.includes('Remove') || 
+            el.textContent.includes('Block') || 
+            el.textContent.includes('Remove follower')
+        );
+        return removeOption;
+    };
+    
+    // Scroll to load more followers
+    const scrollToLoadMore = async () => {
+        // Scroll the followers container instead of whole page
+        const followersContainer = document.querySelector('[data-testid="primaryColumn"]');
+        if (followersContainer) {
+            followersContainer.scrollTop = followersContainer.scrollHeight;
+        } else {
+            window.scrollTo(0, document.body.scrollHeight);
+        }
+        await sleep(SHORT_DELAY);
+    };
+    
+    // Main function
+    const removeFollowers = async () => {
+        let totalRemoved = 0;
+        let noNewFollowersCount = 0;
+        const MAX_NO_NEW = 5;
+        
+        console.log('🚀 Starting to remove followers...');
+        console.log('📌 Make sure you are on your followers page: https://x.com/YOUR_USERNAME/followers');
+        
+        while (noNewFollowersCount < MAX_NO_NEW) {
+            // Find all menu buttons
+            const menuButtons = findMenuButtons();
+            
+            if (menuButtons.length === 0) {
+                noNewFollowersCount++;
+                console.log(`📡 No followers found (attempt ${noNewFollowersCount}/${MAX_NO_NEW})`);
+                await scrollToLoadMore();
+                continue;
+            }
+            
+            console.log(`🔍 Found ${menuButtons.length} potential followers to process`);
+            
+            // Process each menu button
+            for (let i = 0; i < menuButtons.length; i++) {
+                try {
+                    // Click the menu button
+                    menuButtons[i].click();
+                    await sleep(1000);
+                    
+                    // Find and click remove option
+                    const removeOption = findRemoveOption();
+                    if (removeOption) {
+                        removeOption.click();
+                        await sleep(1000);
+                        
+                        // Look for confirmation dialog
+                        const confirmButton = document.querySelector(
+                            '[data-testid="confirmationSheetConfirm"], button[class*="confirmation"]'
+                        );
+                        
+                        if (confirmButton && confirmButton.textContent.includes('Remove')) {
+                            confirmButton.click();
+                            totalRemoved++;
+                            console.log(`✅ Removed follower #${totalRemoved}`);
+                        } else {
+                            // If no confirmation, click outside to close menu
+                            document.body.click();
+                        }
+                    } else {
+                        // Close menu if remove option not found
+                        document.body.click();
+                    }
+                    
+                    await sleep(SHORT_DELAY);
+                } catch (error) {
+                    console.error('❌ Error removing follower:', error);
+                    document.body.click(); // Close any open menus
+                }
+            }
+            
+            // Scroll to load more
+            await scrollToLoadMore();
+            await sleep(LONG_DELAY);
+        }
+        
+        console.log(`✨ Complete! Removed ${totalRemoved} followers total.`);
+        console.log('ℹ️ Refresh the page and re-run if any were missed.');
+    };
+    
+    // Start the process
+    removeFollowers().catch(console.error);
+})();
